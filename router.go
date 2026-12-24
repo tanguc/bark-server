@@ -2,13 +2,13 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"sort"
 	"strings"
 	"sync"
 	"time"
 
-	fibercors "github.com/gofiber/fiber/v2/middleware/cors"
 	fiberlogger "github.com/gofiber/fiber/v2/middleware/logger"
 	fiberrecover "github.com/gofiber/fiber/v2/middleware/recover"
 
@@ -69,11 +69,7 @@ func registerRouteWithWeight(name string, weight int, f func(router fiber.Router
 
 func routerSetup(router fiber.Router) {
 	routerOnce.Do(func() {
-		router.Use(fiberlogger.New(fiberlogger.Config{
-			Format:     "${time}     INFO    ${ip} -> [${status}] ${method} ${latency} ${route} => ${url} ${body}\n",
-			TimeFormat: "2006-01-02 15:04:05",
-			Output:     os.Stdout,
-		}))
+		router.Use(accessLogger(os.Stdout))
 		router.Use(fiberrecover.New())
 		sort.Sort(routes)
 		for _, r := range routes {
@@ -83,17 +79,14 @@ func routerSetup(router fiber.Router) {
 	})
 }
 
-// corsMiddleware enables Cross-Origin Resource Sharing for all routes.
-//
-// Authentication is explicit: the caller supplies the device key (URL path, query
-// or JSON body) and, when enabled, Basic Auth credentials in the Authorization
-// header. Bark has no cookie-based sessions and CORS credentials are not allowed.
-// Allowing any origin therefore exposes nothing a caller does not already have, and
-// matches the public api.day.app, whose CORS headers are added by the operator's
-// reverse proxy. The middleware answers preflight requests with 204 and leaves
-// requests without an Origin header untouched.
-func corsMiddleware() fiber.Handler {
-	return fibercors.New()
+// accessLogger logs the route pattern only: the url and body hold device keys,
+// device tokens and message text
+func accessLogger(out io.Writer) fiber.Handler {
+	return fiberlogger.New(fiberlogger.Config{
+		Format:     "${time}     INFO    ${ip} -> [${status}] ${method} ${latency} ${route}\n",
+		TimeFormat: "2006-01-02 15:04:05",
+		Output:     out,
+	})
 }
 
 // for the fast return success result

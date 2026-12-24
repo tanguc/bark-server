@@ -155,6 +155,14 @@ func routeDoPushV2(c *fiber.Ctx) error {
 			wg.Add(1)
 			go func(i int, newParams map[string]interface{}) {
 				defer wg.Done()
+				// the recover middleware does not cover this goroutine
+				defer func() {
+					if r := recover(); r != nil {
+						mu.Lock()
+						result[i] = map[string]interface{}{"code": 500, "message": "push failed", "device_key": deviceKeys[i]}
+						mu.Unlock()
+					}
+				}()
 
 				// Push
 				code, err := push(newParams)

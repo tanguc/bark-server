@@ -16,19 +16,28 @@ func routerAuth(user, passwd string, router fiber.Router, urlPrefix string) {
 	}
 
 	logger.Info("Bark Server Has Basic Auth Enabled.")
-	authFreeRouters := []string{"/ping", "/register", "/healthz"}
 	basicAuth := fiberbasicauth.New(fiberbasicauth.Config{
 		Users: map[string]string{user: passwd},
 		Realm: "Coffee Time",
 		Unauthorized: func(c *fiber.Ctx) error {
-			for _, item := range authFreeRouters {
-				if strings.HasPrefix(c.Path(), path.Join(urlPrefix, item)) {
-					return c.Next()
-				}
+			if isAuthFree(c.Path(), urlPrefix) {
+				return c.Next()
 			}
 			return c.Status(418).SendString("I'm a teapot")
 		},
 	})
 
 	router.Use("/+", basicAuth)
+}
+
+// isAuthFree matches whole path segments: a prefix match would also open every
+// push route whose device key starts with one of these words
+func isAuthFree(p, urlPrefix string) bool {
+	for _, item := range []string{"/ping", "/register", "/healthz"} {
+		if strings.TrimSuffix(p, "/") == path.Join(urlPrefix, item) {
+			return true
+		}
+	}
+	key, ok := strings.CutPrefix(p, path.Join(urlPrefix, "/register")+"/")
+	return ok && !strings.Contains(key, "/")
 }

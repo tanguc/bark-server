@@ -122,7 +122,8 @@ func Push(msg *PushMessage) (code int, err error) {
 			Category("myNotificationCategory")
 		group, exist := msg.ExtParams["group"]
 		if exist {
-			pl = pl.ThreadID(group.(string))
+			// JSON callers can send a non-string group; a type assertion here panics
+			pl = pl.ThreadID(fmt.Sprint(group))
 		}
 	}
 

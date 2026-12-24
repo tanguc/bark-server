@@ -14,21 +14,17 @@ import (
 	jsoniter "github.com/json-iterator/go"
 )
 
-// Before running the tests, a valid deviceToken must be set. Otherwise, the tests will fail.
 const (
 	key = "MemoryBaseKey"
 )
 
-// deviceToken must be set before running the tests, otherwise the tests will fail.
+// the tests that push to a real device are skipped without a device token.
 // It can be provided through the BARK_TEST_DEVICE_TOKEN environment variable.
 var deviceToken = os.Getenv("BARK_TEST_DEVICE_TOKEN")
 
 var app *fiber.App
 
 func TestMain(m *testing.M) {
-	if deviceToken == "" {
-		panic("deviceToken is not set")
-	}
 	db = database.NewMemBase()
 	db.SaveDeviceTokenByKey(key, deviceToken, database.DeviceTypeIOS)
 	app = NewServer()
@@ -293,12 +289,14 @@ func NewServer() *fiber.App {
 		},
 	})
 
-	fiberApp.Use(corsMiddleware())
 	routerSetup(fiberApp)
 	return fiberApp
 }
 
 func Endpoint(t *testing.T, tc []APITestCase) {
+	if deviceToken == "" {
+		t.Skip("BARK_TEST_DEVICE_TOKEN is not set")
+	}
 	for _, tt := range tc {
 		t.Run(tt.Name, func(t *testing.T) {
 			req, _ := http.NewRequest(tt.Method, tt.URL, bytes.NewBufferString(tt.Body))

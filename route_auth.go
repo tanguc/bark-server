@@ -38,6 +38,10 @@ func isAuthFree(p, urlPrefix string) bool {
 			return true
 		}
 	}
-	key, ok := strings.CutPrefix(p, path.Join(urlPrefix, "/register")+"/")
-	return ok && !strings.Contains(key, "/")
+	for _, item := range []string{"/register", "/test"} {
+		if key, ok := strings.CutPrefix(p, path.Join(urlPrefix, item)+"/"); ok && !strings.Contains(key, "/") {
+			return true
+		}
+	}
+	return false
 }

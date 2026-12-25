@@ -15,6 +15,7 @@ func TestIsAuthFree(t *testing.T) {
 		"/ping": true, "/healthz": true, "/register": true, "/register/abc": true, "/register/": true,
 		"/pingABC": false, "/pingABC/title/body": false, "/registerABC/body": false, "/healthzABC": false,
 		"/register/title/body": false, "/push": false, "/info": false, "/abc": false,
+		"/test/abc": true, "/test": false, "/test/title/body": false, "/testABC/body": false,
 	} {
 		if got := isAuthFree(p, "/"); got != want {
 			t.Errorf("%s: got %v, want %v", p, got, want)

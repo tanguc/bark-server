@@ -69,3 +69,18 @@ Just run the server with `-dsn=user:pass@tcp(mysql_host)/bark`, it will use MySQ
 
 * [API_V2.md](docs/API_V2.md).
 
+
+## Your own app and Apple key
+
+By default the server signs pushes for the App Store app. To push to an app you built and signed
+yourself, set all four:
+
+| Variable | Value |
+| --- | --- |
+| `BARK_SERVER_APNS_KEY_FILE` | path of the APNs `.p8` key |
+| `BARK_SERVER_APNS_KEY_ID` | id of that key |
+| `BARK_SERVER_APNS_TEAM_ID` | Apple team id |
+| `BARK_SERVER_APNS_TOPIC` | bundle id of the app; the watch app must be `<topic>.watch` |
+
+Apple's production service is used, so the app must be a distribution build (TestFlight, ad hoc or
+App Store), not one started from Xcode.
